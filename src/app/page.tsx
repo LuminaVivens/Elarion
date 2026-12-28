@@ -5,10 +5,11 @@ import IsoMotherboard from '@/components/board/IsoMotherboard';
 import ScenicBackdrop from '@/components/board/ScenicBackdrop';
 import AmbienceController from '@/components/hud/AmbienceController';
 import AuthPanel from '@/components/hud/AuthPanel';
+import BuildCatalog from '@/components/hud/BuildCatalog';
 import CoreQuests from '@/components/hud/CoreQuests';
 import VoidExpeditionPanel from '@/components/hud/VoidExpeditionPanel';
 import WalletConnectButton from '@/components/hud/WalletConnectButton';
-import { MODULES, type ResourceType } from '@/config/modules';
+import type { ResourceType } from '@/config/modules';
 import type {
   ApiErrorResponse,
   GameAction,
@@ -329,39 +330,18 @@ export default function ElarionGamePage() {
           onPlaceModule={(x, y) => {
             if (selectedModuleId) void performAction({ type: 'place', moduleId: selectedModuleId, x, y });
           }}
+          onMoveModule={(uid, x, y) => void performAction({ type: 'move', uid, x, y })}
           onUpgradeModule={(uid) => void performAction({ type: 'upgrade', uid })}
           onRemoveModule={(uid) => void performAction({ type: 'remove', uid })}
           onUnlockPlate={(px, py) => void performAction({ type: 'unlock', px, py })}
         />
       </section>
 
-      <footer className="fixed bottom-3 left-1/2 z-30 flex w-[96%] max-w-7xl -translate-x-1/2 items-center justify-start gap-2.5 overflow-x-auto rounded-2xl border border-amber-500/35 bg-slate-950/90 px-4 py-2.5 shadow-2xl backdrop-blur-md xl:justify-center">
-        {Object.values(MODULES)
-          .filter((module) => module.id !== 'cpu_core')
-          .map((module) => {
-            const isSelected = selectedModuleId === module.id;
-            return (
-              <button
-                key={module.id}
-                disabled={pending}
-                onClick={() => setSelectedModuleId(isSelected ? null : module.id)}
-                className={`flex min-h-12 shrink-0 flex-col items-start rounded-xl border px-3.5 py-2 text-left transition disabled:cursor-wait disabled:opacity-60 ${
-                  isSelected
-                    ? 'border-sky-400 bg-sky-950/60 shadow-[0_0_15px_rgba(56,189,248,0.3)]'
-                    : 'border-amber-500/25 bg-slate-900/70 hover:border-amber-400/60'
-                }`}
-              >
-                <span className="text-xs font-medium text-amber-200">{module.name}</span>
-                <span className="mt-0.5 text-[10px] text-slate-400">
-                  {module.size.w}x{module.size.h} ·{' '}
-                  {Object.entries(module.cost)
-                    .map(([resource, amount]) => `${amount} ${RESOURCE_LABELS[resource as ResourceType]}`)
-                    .join(', ')}
-                </span>
-              </button>
-            );
-          })}
-      </footer>
+      <BuildCatalog
+        selectedModuleId={selectedModuleId}
+        disabled={pending}
+        onSelect={setSelectedModuleId}
+      />
 
       {resetOpen && (
         <div
