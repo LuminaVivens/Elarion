@@ -40,12 +40,15 @@ export default function AmbienceController() {
 
   // Wczytanie zapisanego linku YouTube
   useEffect(() => {
-    const savedLink = localStorage.getItem('elarion_yt_ambience');
-    if (savedLink) {
-      setYtInput(savedLink);
-      const parsed = parseYouTubeEmbedUrl(savedLink);
-      if (parsed) setEmbedUrl(parsed);
-    }
+    const timer = window.setTimeout(() => {
+      const savedLink = localStorage.getItem('elarion_yt_ambience');
+      if (savedLink) {
+        setYtInput(savedLink);
+        const parsed = parseYouTubeEmbedUrl(savedLink);
+        if (parsed) setEmbedUrl(parsed);
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   // Generator ciepłego rezonansu 432 Hz (Web Audio API)

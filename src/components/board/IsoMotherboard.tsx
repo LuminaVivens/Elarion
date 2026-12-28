@@ -13,13 +13,13 @@ interface IsoMotherboardProps {
   unlockedPlates: string[];
   nextPlateCost: { lumina: number; graphite: number };
   placedModules: PlacedModule[];
+  voidArchivePlateKey: string | null;
   selectedModuleId: string | null;
   walletAddress: string | null;
   onPlaceModule: (x: number, y: number) => void;
   onUpgradeModule: (uid: string) => void;
   onRemoveModule: (uid: string) => void;
   onUnlockPlate: (px: number, py: number) => void;
-  onBindNftArtifact: (uid: string) => void;
 }
 
 const TILE_W = 56;
@@ -29,13 +29,13 @@ export default function IsoMotherboard({
   unlockedPlates,
   nextPlateCost,
   placedModules,
+  voidArchivePlateKey,
   selectedModuleId,
   walletAddress,
   onPlaceModule,
   onUpgradeModule,
   onRemoveModule,
   onUnlockPlate,
-  onBindNftArtifact,
 }: IsoMotherboardProps) {
   const [hoverCell, setHoverCell] = useState<{ x: number; y: number } | null>(null);
   const [selectedUid, setSelectedUid] = useState<string | null>(null);
@@ -230,6 +230,12 @@ export default function IsoMotherboard({
               <stop offset="100%" stopColor="#0c0f14" />
             </linearGradient>
 
+            <linearGradient id="voidSlab" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#24213a" />
+              <stop offset="50%" stopColor="#151a2b" />
+              <stop offset="100%" stopColor="#101522" />
+            </linearGradient>
+
             <linearGradient id="towerLeft" x1="0%" y1="0%" x2="0%" y2="100%">
               <stop offset="0%" stopColor="#2c3545" />
               <stop offset="100%" stopColor="#151a22" />
@@ -341,6 +347,8 @@ export default function IsoMotherboard({
               const right = toIso(sx + PLATE_SIZE, sy);
               const bottom = toIso(sx + PLATE_SIZE, sy + PLATE_SIZE);
               const left = toIso(sx, sy + PLATE_SIZE);
+              const center = { x: (top.x + bottom.x) / 2, y: (top.y + bottom.y) / 2 };
+              const isVoidArchive = key === voidArchivePlateKey;
               const depth = 22;
 
               return (
@@ -385,10 +393,35 @@ export default function IsoMotherboard({
                   })}
                   <polygon
                     points={`${top.x},${top.y} ${right.x},${right.y} ${bottom.x},${bottom.y} ${left.x},${left.y}`}
-                    fill="url(#pcbSlab)"
-                    stroke="url(#goldMetal)"
-                    strokeWidth="1.6"
+                    fill={isVoidArchive ? 'url(#voidSlab)' : 'url(#pcbSlab)'}
+                    stroke={isVoidArchive ? '#a78bfa' : 'url(#goldMetal)'}
+                    strokeWidth={isVoidArchive ? '2' : '1.6'}
                   />
+                  {isVoidArchive && (
+                    <g pointerEvents="none">
+                      <ellipse
+                        cx={center.x}
+                        cy={center.y - 3}
+                        rx="64"
+                        ry="27"
+                        fill="rgba(139, 92, 246, 0.06)"
+                        stroke="rgba(196, 181, 253, 0.42)"
+                        strokeWidth="1"
+                        strokeDasharray="4 5"
+                      />
+                      <text
+                        x={center.x}
+                        y={center.y}
+                        textAnchor="middle"
+                        fill="#c4b5fd"
+                        fontSize="9"
+                        fontWeight="600"
+                        letterSpacing="1.8"
+                      >
+                        ARCHIWUM PUSTKI
+                      </text>
+                    </g>
+                  )}
                 </g>
               );
             })}
@@ -426,6 +459,7 @@ export default function IsoMotherboard({
                 return (
                   <g
                     key={`${gx}-${gy}`}
+                    data-cell={`${gx},${gy}`}
                     onMouseEnter={() => setHoverCell({ x: gx, y: gy })}
                     onClick={() => {
                       if (hasMovedRef.current) return;
@@ -482,7 +516,12 @@ export default function IsoMotherboard({
               ];
 
               return (
-                <g key={mod.uid} onClick={handleModuleClick} className="cursor-pointer">
+                <g
+                key={mod.uid}
+                onClick={handleModuleClick}
+                className="cursor-pointer"
+                style={{ pointerEvents: selectedModuleId ? 'none' : 'auto' }}
+              >
                   <polygon
                     points={`${p0.x},${p0.y} ${p1.x},${p1.y} ${p2.x},${p2.y} ${p3.x},${p3.y}`}
                     fill="rgba(15, 23, 42, 0.45)"
@@ -560,7 +599,6 @@ export default function IsoMotherboard({
               const b2 = shrink(p2, 0.78);
               const b3 = shrink(p3, 0.78);
 
-              const m0 = shrink(p0, 0.52);
               const m1 = shrink(p1, 0.52);
               const m2 = shrink(p2, 0.52);
               const m3 = shrink(p3, 0.52);
@@ -571,7 +609,12 @@ export default function IsoMotherboard({
               const t3 = shrink(p3, 0.32);
 
               return (
-                <g key={mod.uid} onClick={handleModuleClick} className="cursor-pointer">
+                <g
+                key={mod.uid}
+                onClick={handleModuleClick}
+                className="cursor-pointer"
+                style={{ pointerEvents: selectedModuleId ? 'none' : 'auto' }}
+              >
                   {renderSocketBase()}
                   <polygon
                     points={`${b0.x},${b0.y} ${b1.x},${b1.y} ${b2.x},${b2.y} ${b3.x},${b3.y}`}
@@ -679,7 +722,12 @@ export default function IsoMotherboard({
               const rightBase = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
 
               return (
-                <g key={mod.uid} onClick={handleModuleClick} className="cursor-pointer">
+                <g
+                key={mod.uid}
+                onClick={handleModuleClick}
+                className="cursor-pointer"
+                style={{ pointerEvents: selectedModuleId ? 'none' : 'auto' }}
+              >
                   {renderSocketBase()}
                   <path
                     d={`M ${leftBase.x} ${leftBase.y} Q ${cx} ${cy - archH * 1.45} ${rightBase.x} ${rightBase.y} Z`}
@@ -707,7 +755,12 @@ export default function IsoMotherboard({
             if (mod.moduleId === 'living_field_bus') {
               const h = 8 + (mod.layer - 1) * 4;
               return (
-                <g key={mod.uid} onClick={handleModuleClick} className="cursor-pointer">
+                <g
+                key={mod.uid}
+                onClick={handleModuleClick}
+                className="cursor-pointer"
+                style={{ pointerEvents: selectedModuleId ? 'none' : 'auto' }}
+              >
                   {renderSocketBase()}
                   <polygon
                     points={`${p3.x},${p3.y} ${p2.x},${p2.y} ${p2.x},${p2.y - h} ${p3.x},${p3.y - h}`}
@@ -745,7 +798,12 @@ export default function IsoMotherboard({
               const baseH = 12;
               const apexY = cy - 48 - (mod.layer - 1) * 6;
               return (
-                <g key={mod.uid} onClick={handleModuleClick} className="cursor-pointer">
+                <g
+                key={mod.uid}
+                onClick={handleModuleClick}
+                className="cursor-pointer"
+                style={{ pointerEvents: selectedModuleId ? 'none' : 'auto' }}
+              >
                   {renderSocketBase()}
                   <ellipse
                     cx={cx}
@@ -783,7 +841,12 @@ export default function IsoMotherboard({
 
             const blockHeight = (mod.moduleId === 'graphite_foundry' ? 24 : 18) + (mod.layer - 1) * 7;
             return (
-              <g key={mod.uid} onClick={handleModuleClick} className="cursor-pointer">
+              <g
+                key={mod.uid}
+                onClick={handleModuleClick}
+                className="cursor-pointer"
+                style={{ pointerEvents: selectedModuleId ? 'none' : 'auto' }}
+              >
                 {renderSocketBase()}
                 <polygon
                   points={`${p3.x},${p3.y} ${p2.x},${p2.y} ${p2.x},${p2.y - blockHeight} ${p3.x},${p3.y - blockHeight}`}
@@ -833,11 +896,11 @@ export default function IsoMotherboard({
       <div
         onPointerDown={(e) => e.stopPropagation()}
         onWheel={(e) => e.stopPropagation()}
-        className="fixed bottom-24 right-6 z-30 flex items-center gap-1.5 rounded-xl border border-amber-500/35 bg-slate-950/85 px-2.5 py-1.5 text-xs text-slate-200 shadow-xl backdrop-blur-md"
+        className="fixed right-4 top-72 z-30 flex items-center gap-1.5 rounded-xl border border-amber-500/35 bg-slate-950/85 px-2.5 py-1.5 text-xs text-slate-200 shadow-xl backdrop-blur-md sm:bottom-24 sm:right-6 sm:top-auto"
       >
         <button
           onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.15).toFixed(2))))}
-          className="h-6 w-6 rounded-md border border-slate-700 bg-slate-900 hover:border-amber-400/60"
+          className="h-11 w-11 rounded-md border border-slate-700 bg-slate-900 hover:border-amber-400/60 sm:h-8 sm:w-8"
           title="Oddal"
         >
           −
@@ -847,7 +910,7 @@ export default function IsoMotherboard({
         </span>
         <button
           onClick={() => setZoom((z) => Math.min(2.6, Number((z + 0.15).toFixed(2))))}
-          className="h-6 w-6 rounded-md border border-slate-700 bg-slate-900 hover:border-amber-400/60"
+          className="h-11 w-11 rounded-md border border-slate-700 bg-slate-900 hover:border-amber-400/60 sm:h-8 sm:w-8"
           title="Przybliż"
         >
           +
@@ -867,7 +930,7 @@ export default function IsoMotherboard({
       {activeModule && activeCfg && (
         <div
           onPointerDown={(e) => e.stopPropagation()}
-          className="fixed right-6 top-20 z-30 w-76 rounded-2xl border border-amber-500/40 bg-slate-950/92 p-4 text-slate-100 shadow-2xl backdrop-blur-md"
+          className="fixed right-6 top-32 z-30 w-[calc(100vw-3rem)] max-w-[19rem] rounded-2xl border border-amber-500/40 bg-slate-950/92 p-4 text-slate-100 shadow-2xl backdrop-blur-md"
         >
           <div className="flex items-start justify-between">
             <div>
@@ -898,45 +961,21 @@ export default function IsoMotherboard({
             </span>
           </div>
 
-          {/* Karta Kolekcjonerska NFT dla Artefaktów Lumina */}
+          {/* Przyszły punkt mintowania na życzenie; identyfikator egzemplarza jest już trwały. */}
           {activeCfg.nftSlotType === 'LUMINA_ARTIFACT' && (
             <div className="mt-3.5 rounded-xl border border-amber-400/35 bg-gradient-to-br from-slate-900 via-slate-950 to-amber-950/20 p-3 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] uppercase tracking-wider text-amber-300">
-                  Slot Kontraktu Lumina NFT
-                </span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] uppercase tracking-wider text-amber-300">Kolekcja Lumina</span>
                 <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] text-amber-200">
-                  dNFT • Warstwa {activeModule.layer}
+                  Warstwa {activeModule.layer}
                 </span>
               </div>
-
-              {activeModule.nftTokenId ? (
-                <div className="mt-2 space-y-1 text-[11px]">
-                  <p className="text-emerald-300">✓ Zarejestrowano w kolekcji gracza</p>
-                  <p className="text-slate-400">
-                    Token ID: <span className="font-mono text-amber-200">{activeModule.nftTokenId}</span>
-                  </p>
-                </div>
-              ) : (
-                <div className="mt-2">
-                  <p className="text-[11px] text-slate-400">
-                    {walletAddress
-                      ? 'Portfel gotowy. Przypisz ten artefakt do swojego adresu.'
-                      : 'Połącz portfel u góry ekranu, aby przypisać artefakt.'}
-                  </p>
-                  <button
-                    disabled={!walletAddress}
-                    onClick={() => onBindNftArtifact(activeModule.uid)}
-                    className={`mt-2 w-full rounded-lg border py-1.5 text-[11px] font-semibold transition ${
-                      walletAddress
-                        ? 'border-amber-400/60 bg-amber-500/25 text-amber-100 hover:bg-amber-500/35'
-                        : 'cursor-not-allowed border-slate-800 bg-slate-900 text-slate-500'
-                    }`}
-                  >
-                    {walletAddress ? 'Wybij / Przypisz NFT (Lumina)' : 'Wymagany Portfel Web3'}
-                  </button>
-                </div>
-              )}
+              <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+                {walletAddress
+                  ? 'Portfel jest połączony. Mint na życzenie zostanie aktywowany w etapie kontraktu.'
+                  : 'Artefakt ma trwały identyfikator serwerowy. Mint na życzenie pojawi się w kolejnym etapie.'}
+              </p>
+              <p className="mt-2 break-all font-mono text-[9px] text-slate-500">Egzemplarz: {activeModule.uid}</p>
             </div>
           )}
 

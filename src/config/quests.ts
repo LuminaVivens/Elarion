@@ -1,11 +1,16 @@
 import { ResourceType } from './modules';
 import { PlacedModule } from '@/lib/circuitSolver';
+import type { ArtifactInstance } from '@/lib/gameTypes';
 
 export interface QuestContext {
   placedModules: PlacedModule[];
   unlockedPlates: string[];
   totalResonance: number;
   totalGuardians: number;
+  startedExpeditions: number;
+  completedExpeditions: number;
+  artifacts: ArtifactInstance[];
+  voidArchivePlateKey: string | null;
 }
 
 export interface QuestDefinition {
@@ -57,9 +62,49 @@ export const CORE_QUESTS: QuestDefinition[] = [
   {
     id: 'q_vehn_esar',
     title: "VI. Artefakt Vehn'Esar",
-    description: "Wznieś Koprocesor Vehn'Esar i zarejestruj go w gnieździe kolekcjonerskim.",
+    description: "Wznieś Koprocesor Vehn'Esar i zabezpiecz jego unikalny egzemplarz w świecie.",
     reward: { lumina: 1000, essence: 300 },
     checkCompleted: ({ placedModules }) =>
       placedModules.some((m) => m.moduleId === 'vehn_esar_monolith'),
   },
+  {
+    id: 'q_void_signal',
+    title: 'VII. Sygnał spoza Obwodu',
+    description: 'Rozpocznij wyprawę Strażników do Pustki. Potrzebujesz 25 wolnych Strażników i 50 Esencji.',
+    reward: { essence: 75 },
+    checkCompleted: ({ startedExpeditions }) => startedExpeditions >= 1,
+  },
+  {
+    id: 'q_void_archive',
+    title: 'VIII. Archiwum Pustki',
+    description: 'Przywołaj Strażników po zakończeniu wyprawy i odzyskaj Kompas Pustki.',
+    reward: { lumina: 250, graphite: 80 },
+    checkCompleted: ({ completedExpeditions, artifacts, voidArchivePlateKey }) =>
+      completedExpeditions >= 1 &&
+      artifacts.some((artifact) => artifact.definitionId === 'void_compass') &&
+      voidArchivePlateKey !== null,
+  },
+  {
+    id: 'q_void_resonance',
+    title: 'IX. Nowy Rezonans',
+    description: 'Wznieś na płycie Archiwum Pustki dowolny moduł, który nie jest magistralą.',
+    reward: { crystal: 25, ether: 20 },
+    checkCompleted: ({ placedModules, voidArchivePlateKey }) => {
+      if (!voidArchivePlateKey) return false;
+      return placedModules.some((module) => {
+        if (module.moduleId === 'gold_trace') return false;
+        const plateKey = `${Math.floor(module.x / 8)},${Math.floor(module.y / 8)}`;
+        return plateKey === voidArchivePlateKey;
+      });
+    },
+  },
 ];
+
+export const ACT_I_QUEST_IDS = [
+  'q_first_circuit',
+  'q_second_layer',
+  'q_plate_expansion',
+  'q_living_field',
+  'q_resonance_250',
+  'q_vehn_esar',
+] as const;

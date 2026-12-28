@@ -1,0 +1,12 @@
+node_modules
+.next
+dist
+.git
+data
+.env
+.env.*
+npm-debug.log*
+playwright-report
+test-results
+coverage
+.playwright-cli
