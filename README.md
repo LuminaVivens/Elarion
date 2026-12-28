@@ -13,6 +13,9 @@ Docelowy adres projektu: `elarion.luminavivens.eu`.
 - wersjonowanie świata i wykrywanie konfliktów między kartami lub urządzeniami;
 - izometryczna plansza 3 × 3 sektory, 8 × 8 gniazd na sektor;
 - zadania Rdzenia, widok przybliżenia, przesuwanie planszy i ambient;
+- darmowe przenoszenie modułów z zachowaniem UID i warstw;
+- zwrot 50% ceny budowy oraz ulepszeń przy usuwaniu modułu;
+- katalog budowy z miniaturami, kategoriami i wyszukiwarką;
 - Akt II „Rezonans Pustki”: dwuminutowe wyprawy Strażników, Archiwum Pustki i zadania VII–IX;
 - Kompas Pustki jako unikalny artefakt z serwerowym UID i premią do Rezonansu;
 - automatyczna migracja dotychczasowych zapisów bez utraty zasobów, budynków ani zadań;

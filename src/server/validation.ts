@@ -21,6 +21,7 @@ const version = z.number().int().nonnegative();
 export const actionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('place'), version, moduleId: z.string().max(60), x: z.number().int(), y: z.number().int() }),
   z.object({ type: z.literal('upgrade'), version, uid: z.string().max(100) }),
+  z.object({ type: z.literal('move'), version, uid: z.string().max(100), x: z.number().int(), y: z.number().int() }),
   z.object({ type: z.literal('remove'), version, uid: z.string().max(100) }),
   z.object({ type: z.literal('unlock'), version, px: z.number().int(), py: z.number().int() }),
   z.object({ type: z.literal('claim'), version, questId: z.string().max(80) }),

@@ -55,6 +55,7 @@ export interface PublicUser {
 export type GameAction =
   | { type: 'place'; moduleId: string; x: number; y: number }
   | { type: 'upgrade'; uid: string }
+  | { type: 'move'; uid: string; x: number; y: number }
   | { type: 'remove'; uid: string }
   | { type: 'unlock'; px: number; py: number }
   | { type: 'claim'; questId: string }

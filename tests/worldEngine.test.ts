@@ -258,3 +258,48 @@ test('migracja zapisu Aktu I zachowuje świat i dodaje puste dane Aktu II', () =
   assert.equal(migrated.placedModules.length, 3);
   assert.equal(migrated.resources.lumina, 500);
 });
+
+
+test('przeniesienie modułu jest darmowe i zachowuje UID oraz warstwy', () => {
+  const now = 100_000;
+  const initial = createInitialWorld(now);
+  const moved = applyWorldAction(
+    initial,
+    { type: 'move', uid: 'tr-1', x: 14, y: 14 },
+    now,
+  ).world;
+
+  assert.equal(moved.resources.lumina, initial.resources.lumina);
+  assert.equal(moved.resources.essence, initial.resources.essence);
+  const trace = moved.placedModules.find((module) => module.uid === 'tr-1');
+  assert.equal(trace?.x, 14);
+  assert.equal(trace?.y, 14);
+  assert.equal(trace?.layer, 1);
+  assert.equal(trace?.isPowered, false);
+  assert.throws(
+    () => applyWorldAction(moved, { type: 'move', uid: 'tr-1', x: 10, y: 10 }, now),
+    GameRuleError,
+  );
+  assert.throws(
+    () => applyWorldAction(moved, { type: 'move', uid: 'core-1', x: 14, y: 14 }, now),
+    GameRuleError,
+  );
+});
+
+test('usunięcie zwraca połowę podstawowego kosztu modułu', () => {
+  const world = createInitialWorld(1000);
+  const removed = applyWorldAction(world, { type: 'remove', uid: 'sock-1' }, 1000).world;
+  assert.equal(removed.resources.lumina, 530);
+  assert.equal(removed.resources.essence, 260);
+  assert.equal(removed.placedModules.length, 2);
+});
+
+test('zwrot przy usunięciu obejmuje również połowę kosztu ulepszeń', () => {
+  const now = 1000;
+  const initial = createInitialWorld(now);
+  const upgraded = applyWorldAction(initial, { type: 'upgrade', uid: 'tr-1' }, now).world;
+  assert.equal(upgraded.resources.lumina, 450);
+  const removed = applyWorldAction(upgraded, { type: 'remove', uid: 'tr-1' }, now).world;
+  assert.equal(removed.resources.lumina, 482.5);
+  assert.equal(removed.placedModules.some((module) => module.uid === 'tr-1'), false);
+});

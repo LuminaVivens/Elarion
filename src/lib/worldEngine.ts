@@ -63,6 +63,19 @@ function emptyGains(): Partial<Record<ResourceType, number>> {
   return {};
 }
 
+export function getRemovalRefund(placed: PlacedModule): Partial<Record<ResourceType, number>> {
+  const config = MODULES[placed.moduleId];
+  if (!config) return {};
+
+  const invested: Partial<Record<ResourceType, number>> = { ...config.cost };
+  invested.lumina =
+    (invested.lumina ?? 0) + (50 * (placed.layer - 1) * placed.layer) / 2;
+
+  return Object.fromEntries(
+    Object.entries(invested).map(([resource, amount]) => [resource, round((amount ?? 0) * 0.5)]),
+  );
+}
+
 export function createInitialWorld(now = Date.now()): WorldState {
   const unlockedPlates = ['1,1'];
   const initialModules: PlacedModule[] = [
@@ -176,7 +189,7 @@ function spendResources(world: WorldState, cost: Partial<Record<ResourceType, nu
   }
 }
 
-function assertFootprint(world: WorldState, moduleId: string, x: number, y: number) {
+function assertFootprint(world: WorldState, moduleId: string, x: number, y: number, ignoreUid?: string) {
   const config = MODULES[moduleId];
   if (!config || moduleId === 'cpu_core') {
     throw new GameRuleError('Nieznany moduł lub moduł niedostępny do budowy.');
@@ -191,6 +204,7 @@ function assertFootprint(world: WorldState, moduleId: string, x: number, y: numb
       }
       const occupied = world.placedModules.some(
         (placed) =>
+          placed.uid !== ignoreUid &&
           tx >= placed.x && tx < placed.x + placed.w && ty >= placed.y && ty < placed.y + placed.h,
       );
       if (occupied) throw new GameRuleError('To gniazdo jest już zajęte.');
@@ -280,15 +294,35 @@ export function applyWorldAction(
       break;
     }
 
+    case 'move': {
+      const target = world.placedModules.find((placed) => placed.uid === action.uid);
+      if (!target) throw new GameRuleError('Nie odnaleziono wskazanego modułu.');
+      if (target.moduleId === 'cpu_core') {
+        throw new GameRuleError('Rdzeń Procesora pozostaje kotwicą świata i nie może zostać przeniesiony.');
+      }
+
+      assertFootprint(world, target.moduleId, action.x, action.y, target.uid);
+      target.x = action.x;
+      target.y = action.y;
+      world.placedModules = recalculateCircuitPower(world.placedModules, world.unlockedPlates);
+      message = `${MODULES[target.moduleId].name} został przeniesiony bez utraty warstw i zasobów.`;
+      break;
+    }
+
     case 'remove': {
       const target = world.placedModules.find((placed) => placed.uid === action.uid);
       if (!target) throw new GameRuleError('Nie odnaleziono wskazanego modułu.');
       if (target.moduleId === 'cpu_core') {
         throw new GameRuleError('Rdzeń Procesora nie może zostać usunięty.');
       }
+      const refund = getRemovalRefund(target);
+      for (const [resource, amount] of Object.entries(refund)) {
+        const key = resource as ResourceType;
+        world.resources[key] = round(world.resources[key] + (amount ?? 0));
+      }
       world.placedModules = world.placedModules.filter((placed) => placed.uid !== action.uid);
       world.placedModules = recalculateCircuitPower(world.placedModules, world.unlockedPlates);
-      message = 'Moduł został odłączony od płyty.';
+      message = `${MODULES[target.moduleId].name} został odłączony. Odzyskano 50% zainwestowanych zasobów.`;
       break;
     }
 
