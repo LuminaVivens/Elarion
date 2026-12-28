@@ -2,6 +2,7 @@
 
 import React, { useRef, useState } from 'react';
 import { MODULES } from '@/config/modules';
+import { getRemovalRefund } from '@/lib/worldEngine';
 import {
   isTileUnlocked,
   PlacedModule,
@@ -17,6 +18,7 @@ interface IsoMotherboardProps {
   selectedModuleId: string | null;
   walletAddress: string | null;
   onPlaceModule: (x: number, y: number) => void;
+  onMoveModule: (uid: string, x: number, y: number) => void;
   onUpgradeModule: (uid: string) => void;
   onRemoveModule: (uid: string) => void;
   onUnlockPlate: (px: number, py: number) => void;
@@ -24,6 +26,14 @@ interface IsoMotherboardProps {
 
 const TILE_W = 56;
 const TILE_H = 28;
+
+const RESOURCE_LABELS = {
+  lumina: 'Lumina',
+  essence: 'Esencja',
+  graphite: 'Grafit',
+  crystal: 'Kryształ',
+  ether: 'Eter',
+} as const;
 
 export default function IsoMotherboard({
   unlockedPlates,
@@ -33,12 +43,14 @@ export default function IsoMotherboard({
   selectedModuleId,
   walletAddress,
   onPlaceModule,
+  onMoveModule,
   onUpgradeModule,
   onRemoveModule,
   onUnlockPlate,
 }: IsoMotherboardProps) {
   const [hoverCell, setHoverCell] = useState<{ x: number; y: number } | null>(null);
   const [selectedUid, setSelectedUid] = useState<string | null>(null);
+  const [movingUid, setMovingUid] = useState<string | null>(null);
 
   const [zoom, setZoom] = useState<number>(1);
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -150,18 +162,23 @@ export default function IsoMotherboard({
   const vbW = maxX - minX + 100;
   const vbH = maxY - minY + 185;
 
-  const getModuleAt = (x: number, y: number) =>
-    placedModules.find((m) => x >= m.x && x < m.x + m.w && y >= m.y && y < m.y + m.h);
+  const getModuleAt = (x: number, y: number, ignoreUid?: string) =>
+    placedModules.find(
+      (m) => m.uid !== ignoreUid && x >= m.x && x < m.x + m.w && y >= m.y && y < m.y + m.h,
+    );
+
+  const movingModule = placedModules.find((module) => module.uid === movingUid) ?? null;
+  const interactionModuleId = movingModule?.moduleId ?? selectedModuleId;
 
   const canPlaceAt = (gx: number, gy: number) => {
-    if (!selectedModuleId) return false;
-    const cfg = MODULES[selectedModuleId];
+    if (!interactionModuleId) return false;
+    const cfg = MODULES[interactionModuleId];
     if (!cfg) return false;
 
     for (let dx = 0; dx < cfg.size.w; dx++) {
       for (let dy = 0; dy < cfg.size.h; dy++) {
         if (!isTileUnlocked(gx + dx, gy + dy, unlockedPlates)) return false;
-        if (getModuleAt(gx + dx, gy + dy)) return false;
+        if (getModuleAt(gx + dx, gy + dy, movingUid ?? undefined)) return false;
       }
     }
     return true;
@@ -175,6 +192,7 @@ export default function IsoMotherboard({
 
   const activeModule = placedModules.find((m) => m.uid === selectedUid) ?? null;
   const activeCfg = activeModule ? MODULES[activeModule.moduleId] : null;
+  const activeRefund = activeModule ? getRemovalRefund(activeModule) : {};
 
   return (
     <div
@@ -442,8 +460,8 @@ export default function IsoMotherboard({
 
                 let isPreview = false;
                 let previewValid = false;
-                if (hoverCell && selectedModuleId) {
-                  const cfg = MODULES[selectedModuleId];
+                if (hoverCell && interactionModuleId) {
+                  const cfg = MODULES[interactionModuleId];
                   if (
                     cfg &&
                     gx >= hoverCell.x &&
@@ -463,8 +481,16 @@ export default function IsoMotherboard({
                     onMouseEnter={() => setHoverCell({ x: gx, y: gy })}
                     onClick={() => {
                       if (hasMovedRef.current) return;
-                      if (selectedModuleId) {
-                        if (canPlaceAt(gx, gy)) onPlaceModule(gx, gy);
+                      if (interactionModuleId) {
+                        if (canPlaceAt(gx, gy)) {
+                          if (movingUid) {
+                            onMoveModule(movingUid, gx, gy);
+                            setMovingUid(null);
+                            setSelectedUid(null);
+                          } else {
+                            onPlaceModule(gx, gy);
+                          }
+                        }
                       } else {
                         setSelectedUid(null);
                       }
@@ -520,7 +546,7 @@ export default function IsoMotherboard({
                 key={mod.uid}
                 onClick={handleModuleClick}
                 className="cursor-pointer"
-                style={{ pointerEvents: selectedModuleId ? 'none' : 'auto' }}
+                style={{ pointerEvents: (selectedModuleId || movingUid) ? 'none' : 'auto' }}
               >
                   <polygon
                     points={`${p0.x},${p0.y} ${p1.x},${p1.y} ${p2.x},${p2.y} ${p3.x},${p3.y}`}
@@ -613,7 +639,7 @@ export default function IsoMotherboard({
                 key={mod.uid}
                 onClick={handleModuleClick}
                 className="cursor-pointer"
-                style={{ pointerEvents: selectedModuleId ? 'none' : 'auto' }}
+                style={{ pointerEvents: (selectedModuleId || movingUid) ? 'none' : 'auto' }}
               >
                   {renderSocketBase()}
                   <polygon
@@ -638,7 +664,7 @@ export default function IsoMotherboard({
                     points={`${b0.x},${b0.y - h1} ${b1.x},${b1.y - h1} ${b2.x},${b2.y - h1} ${b3.x},${b3.y - h1}`}
                     fill="#232a37"
                     stroke="#f3cf7a"
-                    strokeWidth="1"
+                    strokeWidth="1.2"
                   />
                   <polygon
                     points={`${m3.x},${m3.y - h1} ${m2.x},${m2.y - h1} ${m2.x},${m2.y - h2} ${m3.x},${m3.y - h2}`}
@@ -673,13 +699,13 @@ export default function IsoMotherboard({
                   <polygon
                     points={`${t3.x},${t3.y - h2} ${t2.x},${t2.y - h2} ${t2.x},${t2.y - h3} ${t3.x},${t3.y - h3}`}
                     fill="url(#towerLeft)"
-                    stroke="#f3cf7a"
+                    stroke="#c99e44"
                     strokeWidth="1"
                   />
                   <polygon
                     points={`${t2.x},${t2.y - h2} ${t1.x},${t1.y - h2} ${t1.x},${t1.y - h3} ${t2.x},${t2.y - h3}`}
                     fill="url(#towerRight)"
-                    stroke="#f3cf7a"
+                    stroke="#c99e44"
                     strokeWidth="1"
                   />
                   <polygon
@@ -726,7 +752,7 @@ export default function IsoMotherboard({
                 key={mod.uid}
                 onClick={handleModuleClick}
                 className="cursor-pointer"
-                style={{ pointerEvents: selectedModuleId ? 'none' : 'auto' }}
+                style={{ pointerEvents: (selectedModuleId || movingUid) ? 'none' : 'auto' }}
               >
                   {renderSocketBase()}
                   <path
@@ -759,7 +785,7 @@ export default function IsoMotherboard({
                 key={mod.uid}
                 onClick={handleModuleClick}
                 className="cursor-pointer"
-                style={{ pointerEvents: selectedModuleId ? 'none' : 'auto' }}
+                style={{ pointerEvents: (selectedModuleId || movingUid) ? 'none' : 'auto' }}
               >
                   {renderSocketBase()}
                   <polygon
@@ -802,7 +828,7 @@ export default function IsoMotherboard({
                 key={mod.uid}
                 onClick={handleModuleClick}
                 className="cursor-pointer"
-                style={{ pointerEvents: selectedModuleId ? 'none' : 'auto' }}
+                style={{ pointerEvents: (selectedModuleId || movingUid) ? 'none' : 'auto' }}
               >
                   {renderSocketBase()}
                   <ellipse
@@ -845,7 +871,7 @@ export default function IsoMotherboard({
                 key={mod.uid}
                 onClick={handleModuleClick}
                 className="cursor-pointer"
-                style={{ pointerEvents: selectedModuleId ? 'none' : 'auto' }}
+                style={{ pointerEvents: (selectedModuleId || movingUid) ? 'none' : 'auto' }}
               >
                 {renderSocketBase()}
                 <polygon
@@ -891,6 +917,24 @@ export default function IsoMotherboard({
           })}
         </svg>
       </div>
+
+      {movingModule && (
+        <div
+          onPointerDown={(event) => event.stopPropagation()}
+          className="fixed left-1/2 top-[11.5rem] z-40 flex w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 items-center justify-between gap-3 rounded-xl border border-sky-400/50 bg-slate-950/92 px-4 py-2.5 text-xs shadow-2xl backdrop-blur-md sm:top-36"
+        >
+          <div>
+            <p className="font-medium text-sky-200">Przenoszenie: {MODULES[movingModule.moduleId].name}</p>
+            <p className="mt-0.5 text-[10px] text-slate-400">Wskaż nowe gniazdo. Operacja jest darmowa, a warstwy i UID pozostaną bez zmian.</p>
+          </div>
+          <button
+            onClick={() => setMovingUid(null)}
+            className="min-h-11 shrink-0 rounded-lg border border-slate-700 px-3 text-slate-300 hover:bg-slate-800"
+          >
+            Anuluj
+          </button>
+        </div>
+      )}
 
       {/* Pasek kontroli Zoomu i centrowania widoku */}
       <div
@@ -979,25 +1023,47 @@ export default function IsoMotherboard({
             </div>
           )}
 
-          <div className="mt-4 flex gap-2">
+          {activeModule.moduleId !== 'cpu_core' && (
+            <div className="mt-3 rounded-lg border border-slate-800 bg-slate-900/55 px-3 py-2 text-[10px] text-slate-400">
+              Zwrot przy usunięciu:{' '}
+              <span className="text-emerald-300">
+                {Object.entries(activeRefund)
+                  .map(([resource, amount]) => `${amount} ${RESOURCE_LABELS[resource as keyof typeof RESOURCE_LABELS]}`)
+                  .join(' · ')}
+              </span>
+            </div>
+          )}
+
+          <div className="mt-4 flex flex-wrap gap-2">
             {activeModule.layer < (activeCfg.maxLayers ?? 1) && (
               <button
                 onClick={() => onUpgradeModule(activeModule.uid)}
-                className="flex-1 rounded-lg border border-amber-400/50 bg-amber-500/20 px-3 py-1.5 text-xs font-medium text-amber-200 hover:bg-amber-500/30"
+                className="min-h-11 flex-1 rounded-lg border border-amber-400/50 bg-amber-500/20 px-3 py-1.5 text-xs font-medium text-amber-200 hover:bg-amber-500/30"
               >
-                + Nałóż warstwę ({50 * activeModule.layer} Lumina)
+                + Warstwa ({50 * activeModule.layer} Lumina)
               </button>
             )}
             {activeModule.moduleId !== 'cpu_core' && (
-              <button
-                onClick={() => {
-                  onRemoveModule(activeModule.uid);
-                  setSelectedUid(null);
-                }}
-                className="rounded-lg border border-rose-500/40 bg-rose-950/50 px-3 py-1.5 text-xs text-rose-300 hover:bg-rose-900/50"
-              >
-                Usuń
-              </button>
+              <>
+                <button
+                  onClick={() => {
+                    setMovingUid(activeModule.uid);
+                    setSelectedUid(null);
+                  }}
+                  className="min-h-11 flex-1 rounded-lg border border-sky-400/50 bg-sky-950/50 px-3 py-1.5 text-xs text-sky-200 hover:bg-sky-900/50"
+                >
+                  Przenieś
+                </button>
+                <button
+                  onClick={() => {
+                    onRemoveModule(activeModule.uid);
+                    setSelectedUid(null);
+                  }}
+                  className="min-h-11 flex-1 rounded-lg border border-rose-500/40 bg-rose-950/50 px-3 py-1.5 text-xs text-rose-300 hover:bg-rose-900/50"
+                >
+                  Usuń · zwrot 50%
+                </button>
+              </>
             )}
           </div>
         </div>
