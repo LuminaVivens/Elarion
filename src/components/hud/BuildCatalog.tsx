@@ -69,14 +69,14 @@ function ModuleGlyph({ moduleId }: { moduleId: string }) {
         <>
           <polygon points="60,9 108,33 60,57 12,33" fill="#12312f" stroke="#4fae91" strokeWidth="1.2" />
           {[43, 59, 75].map((x, index) => <circle key={x} cx={x} cy={31 + (index % 2) * 6} r="4" fill="#34d399" />)}
-          <path d="M27 40 Q60 56 95 38" fill="none" stroke="#7dd3fc" strokeWidth="1.3" opacity="0.6" />
+          <path d="M27 40 Q60 56 95 38" fill="none" stroke="#7dd3fc" strokeWidth="1" opacity="0.6" />
         </>
       )}
       {moduleId === 'graphite_foundry' && (
         <>
           {base}
           <polygon points="39,22 77,22 77,51 39,51" fill={`url(#cube-${moduleId})`} stroke="#c99e44" />
-          <polygon points="39,22 57,12 95,12 77,12" fill="#303a49" stroke="#c99e44" />
+          <polygon points="39,22 57,12 95,12 77,22" fill="#303a49" stroke="#c99e44" />
           <polygon points="77,22 95,12 95,41 77,51" fill="#1a222e" stroke="#c99e44" />
           <path d="M48 18 L83 18" stroke="#e6bd5e" strokeWidth="2" />
         </>
